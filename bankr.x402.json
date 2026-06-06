@@ -1,0 +1,22 @@
+{
+    "currency":  "USDC",
+    "services":  {
+                     "dashboard-json-builder":  {
+                                                    "price":  "0.005",
+                                                    "tags":  [
+                                                                 "dashboard",
+                                                                 "kpi",
+                                                                 "visualization",
+                                                                 "finance",
+                                                                 "reporting"
+                                                             ],
+                                                    "description":  "Transform financial statements into dashboard-ready JSON with KPIs, ratios, trends, and variances.",
+                                                    "methods":  [
+                                                                    "GET",
+                                                                    "POST"
+                                                                ],
+                                                    "category":  "finance"
+                                                }
+                 },
+    "network":  "base"
+}

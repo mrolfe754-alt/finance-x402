@@ -1,10 +1,60 @@
 # Finance x402 — Paid API Endpoints for Financial Analysis
 
-Three math-only API endpoints that do financial analysis. No AI overhead. No subscriptions. Pay per call in USDC on Base.
+Eight math-only API endpoints for financial analysis and accounting automation. No AI overhead. No subscriptions. Pay per call in USDC on Base.
 
 Built on [Bankr x402 Cloud](https://docs.bankr.bot/x402-cloud/overview) — AI agents discover and call these autonomously.
 
-## Endpoints
+## Pipeline: Trial Balance → Financial Statements → Dashboard
+
+Four endpoints that chain together for an automated accounting workflow:
+
+### Trial Balance Checker — $0.003
+
+Validate a trial balance, flag unusual account movements (>50% change), and compute period-over-period financial comparison. Accepts CSV or JSON.
+
+```
+curl -X POST https://x402.bankr.bot/0x609730c92616ca2d9c903f6a87d23a1e49a7ecfb/trial-balance-checker \
+  -H "Content-Type: application/json" \
+  -d '{
+    "accounts": [
+      {"code": "1000", "name": "Cash", "type": "asset", "debit": 50000, "credit": 0, "prior_balance": 45000},
+      {"code": "4000", "name": "Revenue", "type": "revenue", "debit": 0, "credit": 100000, "prior_balance": 80000}
+    ],
+    "period_label": "May 2026"
+  }'
+```
+
+**Input:** accounts[] (code, name, type, debit, credit, period_balance?, prior_balance?), period_label?, prior_period_label?
+
+**Output:** total_debits, total_credits, balanced, unusual_movements[] (50%+ flagged), period_comparison, summary
+
+### Financial Statement Generator — $0.005
+
+Convert a trial balance into structured income statement, balance sheet, and cash flow statement. Auto-classifies accounts by code range (1000-1999: assets, 2000-2999: liabilities, etc.).
+
+**Input:** accounts[] (same format as Trial Balance Checker), business_type? (service|product|both)
+
+**Output:** income_statement (revenue detail, COGS, gross profit, expenses, net income), balance_sheet (assets, liabilities, equity with detail), cash_flow (operating, investing, financing)
+
+### QuickBooks CSV Normalizer — $0.003
+
+Accept raw QuickBooks, Excel, or Google Sheets exports and normalize to a standard financial data model. Auto-detects delimiter (comma/tab/pipe), maps column names via aliases, and infers account types from name or code range.
+
+**Input:** JSON {rows[], column_hints?, source?} or raw CSV with Content-Type: text/csv
+
+**Output:** standardized accounts[] (code, name, type, debit, credit, period_balance, prior_balance)
+
+### Dashboard JSON Builder — $0.005
+
+Transform structured financial statements into dashboard-ready JSON with KPI cards, ratio groups, variance analysis, and account breakdowns.
+
+**Input:** income_statement, balance_sheet, cash_flow?, meta? (company_name, period_label, currency)
+
+**Output:** meta, kpis[] (revenue, gross_profit, net_income, margins, ratios, working capital), ratios (profitability/liquidity/leverage), variances, account_breakdowns
+
+---
+
+## Standalone Endpoints
 
 ### SaaS Metrics Calculator — $0.003
 
@@ -139,6 +189,10 @@ console.log(data);
 | SaaS Metrics Calculator | $0.003 | Free | 0% (free) / 5% (pro) |
 | DCF Valuation Model | $0.005 | Free | 0% (free) / 5% (pro) |
 | Ratio Analyzer | $0.003 | Free | 0% (free) / 5% (pro) |
+| Trial Balance Checker | $0.003 | Free | 0% (free) / 5% (pro) |
+| Financial Statement Generator | $0.005 | Free | 0% (free) / 5% (pro) |
+| QuickBooks CSV Normalizer | $0.003 | Free | 0% (free) / 5% (pro) |
+| Dashboard JSON Builder | $0.005 | Free | 0% (free) / 5% (pro) |
 
 ## Payment Info
 
