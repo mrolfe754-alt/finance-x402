@@ -1,0 +1,152 @@
+# Finance x402 — Paid API Endpoints for Financial Analysis
+
+Three math-only API endpoints that do financial analysis. No AI overhead. No subscriptions. Pay per call in USDC on Base.
+
+Built on [Bankr x402 Cloud](https://docs.bankr.bot/x402-cloud/overview) — AI agents discover and call these autonomously.
+
+## Endpoints
+
+### SaaS Metrics Calculator — $0.003
+
+Calculate ARR, LTV, NRR, GRR, Quick Ratio, CAC Payback, Magic Number, and Rule of 40 from your core metrics.
+
+```
+curl -X POST https://x402.bankr.bot/0x609730c92616ca2d9c903f6a87d23a1e49a7ecfb/saas-metrics \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mrr": 50000,
+    "monthlyChurnRate": 0.05,
+    "cac": 500,
+    "arpu": 100,
+    "startingMRR": 50000,
+    "newMRR": 5000,
+    "expansionMRR": 2000,
+    "churnedMRR": 2500
+  }'
+```
+
+**Input:** mrr, arpu, totalCustomers, monthlyChurnRate, annualChurnRate, cac, cogsPerCustomer, startingMRR, newMRR, expansionMRR, contractionMRR, churnedMRR, salesMarketingCost, priorQuarterNewARR, revenueGrowthRate, profitMargin
+
+**Output:** ARR, LTV, LTV/CAC, CAC payback months, NRR, GRR, gross/net MRR churn rates, Quick Ratio, Magic Number, Rule of 40
+
+---
+
+### DCF Valuation Model — $0.005
+
+Full discounted cash flow valuation with WACC calculation, revenue/FCF projections, terminal value, and sensitivity analysis.
+
+```
+curl -X POST https://x402.bankr.bot/0x609730c92616ca2d9c903f6a87d23a1e49a7ecfb/dcf-valuation \
+  -H "Content-Type: application/json" \
+  -d '{
+    "historicalRevenue": [1000000, 1100000, 1250000, 1400000, 1600000],
+    "netDebt": 200000,
+    "sharesOutstanding": 1000000,
+    "riskFreeRate": 0.045,
+    "beta": 1.2,
+    "equityRiskPremium": 0.055,
+    "terminalGrowthRate": 0.03
+  }'
+```
+
+**Input:** historicalRevenue[], netDebt, sharesOutstanding, projectionYears, revenueGrowthRates[], fcfMargins[], defaultRevenueGrowth, defaultFcfMargin, terminalGrowthRate, exitEvEbitdaMultiple, terminalEbitdaMargin, riskFreeRate, equityRiskPremium, beta, costOfDebt, taxRate, debtWeight, equityWeight
+
+**Output:** WACC breakdown (cost of equity, after-tax cost of debt), 5-year revenue/FCF projections, terminal value (perpetuity growth + exit multiple), enterprise value, equity value, value per share, 5×5 sensitivity table
+
+---
+
+### Financial Ratio Analyzer — $0.003
+
+20+ financial ratios across 5 categories with plain-English benchmark interpretation.
+
+```
+curl -X POST https://x402.bankr.bot/0x609730c92616ca2d9c903f6a87d23a1e49a7ecfb/ratio-analyzer \
+  -H "Content-Type: application/json" \
+  -d '{
+    "incomeStatement": {
+      "revenue": 50000000,
+      "costOfGoodsSold": 20000000,
+      "netIncome": 8000000
+    },
+    "balanceSheet": {
+      "totalAssets": 80000000,
+      "totalEquity": 40000000,
+      "currentAssets": 25000000,
+      "currentLiabilities": 15000000
+    }
+  }'
+```
+
+**Input:** incomeStatement (revenue, costOfGoodsSold, operatingIncome, netIncome, interestExpense, ebitda), balanceSheet (totalAssets, totalEquity, currentAssets, currentLiabilities, inventory, cashAndEquivalents, totalDebt, accountsReceivable), cashFlow (operatingCashFlow, totalDebtService), marketData (marketCap, sharePrice, sharesOutstanding, earningsGrowthRate)
+
+**Output:** Profitability (ROE, ROA, gross/operating/net margin), Liquidity (current/quick/cash ratio), Leverage (D/E, interest coverage, DSCR), Efficiency (asset/inventory/receivables turnover, DSO), Valuation (P/E, P/B, P/S, EV/EBITDA, PEG) — each with interpretation
+
+---
+
+## How It Works
+
+These endpoints use the [x402 payment protocol](https://x402.org). Every request requires payment in USDC on Base.
+
+```
+# Step 1: Call the endpoint (no payment yet)
+curl -X POST https://x402.bankr.bot/.../saas-metrics -H "Content-Type: application/json" -d '{"mrr":50000}'
+
+# Step 2: Get a 402 response with the price
+# {
+#   "x402Version": 2,
+#   "error": "Payment Required",
+#   "accepts": [{
+#     "scheme": "exact",
+#     "amount": "3000",
+#     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+#     "payTo": "0x8AEE621035D93Deb3C0C1177fac252dC2dd501a0"
+#   }]
+# }
+
+# Step 3: Authorize payment and get the data (using bankr CLI or x402-fetch)
+bankr x402 call <url> -X POST -d '{"mrr":50000}' -y
+```
+
+### Calling from an AI Agent
+
+AI agents (Bankr agents, Claude Code custom tools, etc.) can discover these endpoints on the x402 marketplace and call them automatically. The agent reads the input schema, authorizes USDC payment, and uses the JSON response.
+
+### Calling from Code (TypeScript)
+
+```typescript
+import { createWalletClient, http } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { base } from "viem/chains";
+import { wrapFetchWithPayment } from "x402-fetch";
+
+const account = privateKeyToAccount("0xYOUR_PRIVATE_KEY");
+const wallet = createWalletClient({ account, chain: base, transport: http() });
+const paidFetch = wrapFetchWithPayment(fetch, wallet, BigInt(1_000_000));
+
+const res = await paidFetch("https://x402.bankr.bot/0x6097.../saas-metrics", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ mrr: 50000, monthlyChurnRate: 0.05 }),
+});
+const data = await res.json();
+console.log(data);
+```
+
+## Pricing
+
+| Endpoint | Price | First 1k/mo | Platform Fee |
+|----------|-------|-------------|--------------|
+| SaaS Metrics Calculator | $0.003 | Free | 0% (free) / 5% (pro) |
+| DCF Valuation Model | $0.005 | Free | 0% (free) / 5% (pro) |
+| Ratio Analyzer | $0.003 | Free | 0% (free) / 5% (pro) |
+
+## Payment Info
+
+- **Network:** Base
+- **Currency:** USDC
+- **Contract:** `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`
+- **Recipient:** `0x8AEE621035D93Deb3C0C1177fac252dC2dd501a0`
+
+## Source
+
+Handler source code is in the `x402/` directory of this repo.
