@@ -1,6 +1,6 @@
 # Finance x402 — Paid API Endpoints for Financial Analysis
 
-Eight math-only API endpoints for financial analysis and accounting automation. No AI overhead. No subscriptions. Pay per call in USDC on Base.
+Ten math-only API endpoints for financial analysis, accounting automation, and what-if modeling. No AI overhead. No subscriptions. Pay per call in USDC on Base.
 
 Built on [Bankr x402 Cloud](https://docs.bankr.bot/x402-cloud/overview) — AI agents discover and call these autonomously.
 
@@ -51,6 +51,22 @@ Transform structured financial statements into dashboard-ready JSON with KPI car
 **Input:** income_statement, balance_sheet, cash_flow?, meta? (company_name, period_label, currency)
 
 **Output:** meta, kpis[] (revenue, gross_profit, net_income, margins, ratios, working capital), ratios (profitability/liquidity/leverage), variances, account_breakdowns
+
+### HTML Dashboard — $0.01
+
+Render KPI cards, ratio tables, variance charts, and account breakdowns as a self-contained HTML page. Takes financial statement data and returns a styled dashboard.
+
+**Input:** income_statement, balance_sheet, cash_flow?, meta? (company_name, period_label, currency, style)
+
+**Output:** HTML page with KPI grid, ratio tables, variance indicators, account breakdowns
+
+### Financial Report — $0.01
+
+Generate a narrative MD&A report in HTML. Professional document with revenue/expense breakdowns, margin analysis, liquidity assessment, cash flow review, key ratios, and outlook.
+
+**Input:** income_statement (with optional revenue_detail[], expense_detail[], comparison), balance_sheet, cash_flow?, meta?
+
+**Output:** HTML page with executive summary, revenue analysis, expense breakdown, margin analysis, liquidity table, cash flow review, ratio table, outlook
 
 ---
 
@@ -131,6 +147,30 @@ curl -X POST https://x402.bankr.bot/0x609730c92616ca2d9c903f6a87d23a1e49a7ecfb/r
 
 **Output:** Profitability (ROE, ROA, gross/operating/net margin), Liquidity (current/quick/cash ratio), Leverage (D/E, interest coverage, DSCR), Efficiency (asset/inventory/receivables turnover, DSO), Valuation (P/E, P/B, P/S, EV/EBITDA, PEG) — each with interpretation
 
+### Scenario Modeler — $0.005
+
+Project financial statements under custom what-if scenarios. Accepts baseline + assumptions, returns projected IS/BS, metrics, top drivers, and narrative summary.
+
+```
+curl -X POST https://x402.bankr.bot/0x609730c92616ca2d9c903f6a87d23a1e49a7ecfb/scenario-modeling \
+  -H "Content-Type: application/json" \
+  -d '{
+    "baseline": {
+      "income_statement": {"total_revenue": 1000000, "cogs": 400000, "operating_expenses": 350000},
+      "balance_sheet": {"cash": 200000, "accounts_receivable": 150000, "ppe": 500000, "accounts_payable": 80000, "total_assets": 1000000, "total_liabilities": 350000, "total_equity": 650000}
+    },
+    "scenario": {"name": "Growth + Margin", "assumptions": {"revenue_growth_pct": 15, "cogs_pct_of_revenue": 38}}
+  }'
+```
+
+**Input:** baseline (IS + BS), scenario {name, projection_years?, assumptions: {revenue_growth_pct?, price_increase_pct?, cogs_pct_of_revenue?, opex_adjustments[]?, headcount_additions?, cost_per_head?, capex?, new_revenue_stream?}}, meta?
+
+**Levers:** revenue_growth_pct, price_increase_pct, cogs_pct_of_revenue, opex_adjustments[] (category, amount, type), headcount_additions + cost_per_head, capex, new_revenue_stream (name, amount)
+
+**Output:** baseline + projected (IS, BS, metrics), variance (deltas), drivers[] (ranked), summary
+
+**Multi-year:** projection_years (1-5) compounds assumptions — returns array of yearly results.
+
 ---
 
 ## How It Works
@@ -193,6 +233,9 @@ console.log(data);
 | Financial Statement Generator | $0.005 | Free | 0% (free) / 5% (pro) |
 | QuickBooks CSV Normalizer | $0.003 | Free | 0% (free) / 5% (pro) |
 | Dashboard JSON Builder | $0.005 | Free | 0% (free) / 5% (pro) |
+| HTML Dashboard | $0.01 | Free | 0% (free) / 5% (pro) |
+| Financial Report | $0.01 | Free | 0% (free) / 5% (pro) |
+| Scenario Modeler | $0.005 | Free | 0% (free) / 5% (pro) |
 
 ## Payment Info
 
